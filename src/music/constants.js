@@ -5,8 +5,11 @@ export const LOW = 48;     // lowest pitch drawn (C3)
 export const HIGH = 84;    // highest pitch drawn (C6)
 export const ROWS = HIGH - LOW + 1;
 
-export const TONIC = 60;        // Sa (C4) — melody and drone are both built from this
-export const DRONE_OCTAVE = 1;  // the drone Sa sits here (C1), well below the drawn range
+export const TONIC = 60;        // Sa (C4) — melody, tanpura and tabla are all built from this
+// The tanpura's lowest string. Its other strings sit an octave up, which puts the
+// pair of middle Sa (C3) an octave under the melody: close enough to be heard as
+// the same Sa, far enough not to crowd it.
+export const DRONE_OCTAVE = 2;
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export const isBlackKey = (pitch) => [1, 3, 6, 8, 10].includes(((pitch % 12) + 12) % 12);

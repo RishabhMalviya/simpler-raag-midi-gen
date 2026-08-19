@@ -137,13 +137,20 @@ function decompose(chain, meends) {
   return found;
 }
 
+/**
+ * A kan swar is glued to the note it graces, so it heads the chain without being
+ * part of any meend that follows. Strip it before reading the chain as meends.
+ */
+const withoutKan = (chain) => (chain[0].kan ? chain.slice(1) : chain);
+
 test('a generated Yaman sequence contains only the listed meends', () => {
   const seen = new Set();
   let slides = 0;
   withSeed(20240818, () => {
     for (let run = 0; run < 1500; run++) {
       const seq = generateSequence({ scaleId: 'yaman', slideChance: 1 });
-      for (const chain of buildChains(seq)) {
+      for (const raw of buildChains(seq)) {
+        const chain = withoutKan(raw);
         if (chain.length === 1) continue;
         slides++;
         const meends = decompose(chain, YAMAN_MEENDS);
@@ -160,7 +167,7 @@ test('a raag that lists no meends still bends freely', () => {
   withSeed(3, () => {
     const chains = [];
     for (let run = 0; run < 200; run++)
-      chains.push(...buildChains(generateSequence({ scaleId: 'bilawal', slideChance: 1 })));
+      chains.push(...buildChains(generateSequence({ scaleId: 'bilawal', slideChance: 1 })).map(withoutKan));
     assert.equal(meendsOf('bilawal'), undefined);
     assert.ok(chains.some((c) => c.length >= 2), 'no slides at all');
     assert.ok(chains.some((c) => c.length >= 3), 'no waypoints at all');
@@ -199,7 +206,42 @@ test('slideChance 0 leaves the walk untouched', () => {
     for (let run = 0; run < 200; run++) {
       const seq = generateSequence({ scaleId: 'yaman', slideChance: 0 });
       assert.ok(seq.every((n) => n.slide === 0), 'a slide survived slideChance 0');
+      assert.ok(seq.every((n) => !n.kan), 'a kan swar survived slideChance 0');
       assert.ok(buildChains(seq).every((c) => c.length === 1), 'a chain formed without slides');
+    }
+  });
+});
+
+test('a kan swar is a grace tied into the note it decorates', () => {
+  withSeed(11, () => {
+    let graces = 0;
+    for (let run = 0; run < 300; run++) {
+      const seq = generateSequence({ scaleId: 'yaman', slideChance: 1 });
+      const byStart = [...seq].sort((a, b) => a.start - b.start);
+      byStart.forEach((n, i) => {
+        if (!n.kan) return;
+        graces++;
+        const host = byStart[i + 1];
+        assert.ok(n.dur <= 0.25 + EPS, `kan @${n.start} is too long to be a grace: ${n.dur}`);
+        assert.ok(host, `kan @${n.start} graces nothing`);
+        close(n.start + n.dur, host.start, `kan @${n.start} is detached from its note`);
+        assert.ok(n.slide > 0, `kan @${n.start} does not glide into its note`);
+        assert.ok(YAMAN.includes(n.pitch), `kan @${n.start} is off the raag`);
+      });
+    }
+    assert.ok(graces > 100, `expected kan swars to show up, got ${graces}`);
+  });
+});
+
+test('every phrase comes home to Sa on the last beat', () => {
+  const scales = Object.keys(SCALES);
+  withSeed(4242, () => {
+    for (let run = 0; run < 700; run++) {
+      const scaleId = scales[run % scales.length];
+      const seq = generateSequence({ scaleId, slideChance: run % 2 });
+      const last = seq.reduce((a, b) => (b.start > a.start ? b : a));
+      close(last.start + last.dur, BEATS, `${scaleId} run ${run}: the cycle does not fill`);
+      assert.equal((last.pitch - TONIC) % 12, 0, `${scaleId} run ${run}: landed on ${last.pitch}, not Sa`);
     }
   });
 });

@@ -4,8 +4,9 @@ import PianoRoll from './components/PianoRoll';
 import { useSequencer } from './audio/useSequencer';
 import { DEFAULT_INSTRUMENT } from './audio/instruments';
 import { BEATS, STEP, pitchName } from './music/constants';
-import { canSlide, defaultSlide, droneSequence, generateSequence, kickSequence, makeNote } from './music/generate';
+import { canSlide, defaultSlide, generateSequence, makeNote, tanpuraSequence } from './music/generate';
 import { DEFAULT_SCALE } from './music/scales';
+import { DEFAULT_TALA, TALAS, talaSequence } from './music/tala';
 
 export default function App() {
   const [scaleId, setScaleId] = useState(DEFAULT_SCALE);
@@ -15,11 +16,14 @@ export default function App() {
   const [autoRegenerate, setAutoRegenerate] = useState(false);
   const [slideChance, setSlideChance] = useState(0.35);
   const [instrumentId, setInstrumentId] = useState(DEFAULT_INSTRUMENT);
+  const [talaId, setTalaId] = useState(DEFAULT_TALA);
 
-  // Fixed accompaniment, not part of the editable sequence: the low Sa and the
-  // kick keep sounding through Generate, Clear and hand edits alike.
-  const drone = useMemo(() => droneSequence(), []);
-  const kick = useMemo(() => kickSequence(), []);
+  // Fixed accompaniment, not part of the editable sequence: the tanpura and the
+  // theka keep going through Generate, Clear and hand edits alike. The tanpura
+  // is rebuilt when the raag changes — its companion string is tuned to a note
+  // of the raag — and the theka when the tala does.
+  const tanpura = useMemo(() => tanpuraSequence({ scaleId }), [scaleId]);
+  const tabla = useMemo(() => talaSequence({ tala: TALAS[talaId] }), [talaId]);
 
   // the sequencer calls this at each loop boundary when auto-regenerate is on
   const generate = useCallback(
@@ -28,7 +32,7 @@ export default function App() {
   );
 
   const { isPlaying, start, stop, toggle, getPositionBeats } = useSequencer({
-    sequence, drone, kick, bpm, loopEnabled, autoRegenerate, instrumentId,
+    sequence, tanpura, tabla, bpm, loopEnabled, autoRegenerate, instrumentId,
     generate,
     onRegenerate: setSequence,
   });
@@ -58,11 +62,11 @@ export default function App() {
   }, []);
 
   const stats = useMemo(() => {
-    const parts = [`${sequence.length} notes`, `${BEATS} beats`];
-    if (drone.length) parts.push(`drone on ${pitchName(drone[0].pitch)}`);
-    if (kick.length) parts.push('kick on every beat');
+    const parts = [`${sequence.length} notes`, `${BEATS} matras`];
+    if (tanpura.length) parts.push(`tanpura on ${pitchName(tanpura[tanpura.length - 1].pitch)}`);
+    if (tabla.length) parts.push(TALAS[talaId].label);
     return parts.join(' · ');
-  }, [sequence, drone, kick]);
+  }, [sequence, tanpura, tabla, talaId]);
 
   return (
     <div className="app">
@@ -83,6 +87,8 @@ export default function App() {
         onScaleChange={setScaleId}
         instrumentId={instrumentId}
         onInstrumentChange={setInstrumentId}
+        talaId={talaId}
+        onTalaChange={setTalaId}
         bpm={bpm}
         onBpmChange={setBpm}
       />
@@ -98,8 +104,8 @@ export default function App() {
       <p className="hint">
         Click an empty cell to add a note, click a note to delete it,
         shift-click a note to slide it into the next one.
-        A low Sa drones under the whole loop and a kick lands on every beat;
-        both are fixed layers, so neither is on the roll.
+        A tanpura cycles under the whole loop and the tabla plays the theka of the
+        chosen tala; both are fixed layers, so neither is on the roll.
         Audio is a pool of Tone.js synths driven by Tone.Transport.
       </p>
     </div>

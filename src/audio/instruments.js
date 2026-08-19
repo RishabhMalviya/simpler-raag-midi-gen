@@ -20,7 +20,7 @@ export const INSTRUMENTS = {
     // sounding like an organ; the modulation envelope decays far faster than
     // the carrier, so the bright spike lives only in the attack, as a plectrum
     // stroke does. Low sustain lets each note ring down instead of holding.
-    gain: 0.3,
+    gain: 0.2,
     synth: {
       harmonicity: 3.01,
       modulationIndex: 13,
@@ -108,3 +108,79 @@ export const INSTRUMENTS = {
 };
 
 export const DEFAULT_INSTRUMENT = 'sitar';
+
+/**
+ * The tanpura. Not a pad: a plucked string with a very long tail, played four
+ * to a cycle, so what you hear is a wash rebuilt stroke by stroke.
+ *
+ * The buzz is the instrument. A tanpura's bridge is a wide sloped slab and the
+ * string grazes it as it swings, so energy keeps leaking into the upper partials
+ * long after the pluck — that shimmer is the jawari, and it's what makes a drone
+ * out of what would otherwise be four dull thuds. FM with a slowly decaying
+ * modulator gets most of the way there; the peak up top and the chorus (the
+ * strings are never quite in tune with each other) do the rest.
+ */
+export const TANPURA = {
+  Voice: Tone.FMSynth,
+  size: 10,               // four strings ringing over each other, several cycles deep
+  gain: 0.2,
+  synth: {
+    harmonicity: 3.01,
+    modulationIndex: 9,
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 0.006, decay: 2.6, sustain: 0.35, release: 3.5 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.004, decay: 1.6, sustain: 0.22, release: 2 },
+  },
+  effects: () => [
+    new Tone.Filter({ type: 'peaking', frequency: 2300, Q: 0.9, gain: 8 }),
+    new Tone.Filter({ type: 'lowpass', frequency: 5200, rolloff: -12 }),
+    new Tone.Chorus({ frequency: 0.5, delayTime: 7, depth: 0.5, wet: 0.35 }).start(),
+    new Tone.Reverb({ decay: 4.5, wet: 0.3 }),
+  ],
+};
+
+/**
+ * The tabla, as its two drums.
+ *
+ * The bayan is the bass: a big, loose head that speaks low and, on an open
+ * stroke, bends upward as the heel of the palm slides into it — the sequencer
+ * plays that slide, since it can't come out of the envelope. A pool of one, so
+ * each stroke chokes the last, which is what the hand does.
+ *
+ * The dayan is small, tuned to the tonic, and pitched: the black syahi patch
+ * loads its head so the overtones line up instead of clashing, and it rings a
+ * clear note. Room for a few of those rings to overlap.
+ */
+export const TABLA = {
+  baya: {
+    Voice: Tone.MembraneSynth,
+    size: 1,
+    gain: 0.2,
+    synth: {
+      pitchDecay: 0.06,
+      octaves: 2,
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.001, attackCurve: 'exponential', decay: 0.5, sustain: 0.005, release: 0.35 },
+    },
+    effects: () => [new Tone.Filter({ type: 'lowpass', frequency: 420, rolloff: -12 })],
+    bendSeconds: 0.13,     // how long the palm takes to drag the pitch up
+  },
+  dayan: {
+    Voice: Tone.MembraneSynth,
+    size: 3,
+    gain: 0.17,
+    synth: {
+      pitchDecay: 0.012,
+      octaves: 1.1,
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.001, attackCurve: 'exponential', decay: 0.7, sustain: 0.02, release: 0.2 },
+    },
+    effects: () => [
+      new Tone.Filter({ type: 'highpass', frequency: 180, rolloff: -12 }),
+      new Tone.Filter({ type: 'peaking', frequency: 1900, Q: 1.1, gain: 7 }),
+    ],
+  },
+  // both drums share one small room, the way they share one player's lap
+  room: () => new Tone.Reverb({ decay: 0.9, wet: 0.14 }),
+};

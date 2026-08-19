@@ -1,5 +1,6 @@
 import { INSTRUMENTS } from '../audio/instruments';
 import { SCALES } from '../music/scales';
+import { TALAS } from '../music/tala';
 
 export default function Controls({
   isPlaying, onTogglePlay,
@@ -9,6 +10,7 @@ export default function Controls({
   slideChance, onSlideChanceChange,
   scaleId, onScaleChange,
   instrumentId, onInstrumentChange,
+  talaId, onTalaChange,
   bpm, onBpmChange,
 }) {
   return (
@@ -57,6 +59,15 @@ export default function Controls({
         Instrument
         <select value={instrumentId} onChange={(e) => onInstrumentChange(e.target.value)}>
           {Object.entries(INSTRUMENTS).map(([id, { label }]) => (
+            <option key={id} value={id}>{label}</option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        Tala
+        <select value={talaId} onChange={(e) => onTalaChange(e.target.value)}>
+          {Object.entries(TALAS).map(([id, { label }]) => (
             <option key={id} value={id}>{label}</option>
           ))}
         </select>
