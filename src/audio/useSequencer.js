@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Tone from 'tone';
 import { BEATS } from '../music/constants';
 import { buildChains, slideSpan } from '../music/phrasing';
+import { DEFAULT_INSTRUMENT, INSTRUMENTS } from './instruments';
 import { createVoicePool } from './voicePool';
 
 const LOOP_LENGTH = '4m';                     // 16 beats of 4/4
@@ -17,10 +18,12 @@ const hz = (pitch) => Tone.Frequency(pitch, 'midi').toFrequency();
  * never goes stale and never needs rebuilding mid-playback.
  */
 export function useSequencer({
-  sequence, drone = [], kick = [], bpm, loopEnabled, autoRegenerate, generate, onRegenerate,
+  sequence, drone = [], kick = [], bpm, loopEnabled, autoRegenerate,
+  instrumentId = DEFAULT_INSTRUMENT, generate, onRegenerate,
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
 
+  const masterRef = useRef(null);
   const poolRef = useRef(null);
   const dronePoolRef = useRef(null);
   const kickPoolRef = useRef(null);
@@ -31,22 +34,13 @@ export function useSequencer({
   const live = useRef({});
   live.current = { sequence, drone, kick, loopEnabled, autoRegenerate, generate, onRegenerate };
 
-  // one pool each for the lifetime of the app
+  // the accompaniment pools, and the output they share, live for the app's lifetime
   useEffect(() => {
     // Three layers stacked on one output sum past full scale when a kick lands
     // on a melody onset over the drone — which, four to the bar, is often.
     // The limiter catches those peaks instead of letting the card clip them.
     const master = new Tone.Limiter(-1).toDestination();
-
-    const gain = new Tone.Gain(0.35).connect(master);
-    const pool = createVoicePool({
-      destination: gain,
-      synth: {
-        oscillator: { type: 'triangle' },
-        envelope: { attack: 0.01, decay: 0.25, sustain: 0.45, release: 0.35 },
-      },
-    });
-    poolRef.current = pool;
+    masterRef.current = master;
 
     // The drone gets its own voices. Keeping it off the melody pool means a note
     // held for the whole loop can't starve the melody, and its long release tail
@@ -58,7 +52,7 @@ export function useSequencer({
     // fundamental from them. Detuning a few of them beats slowly, like a tanpura.
     // It's also mixed hotter than the melody, not quieter — equal-loudness runs
     // steeply against you this far down.
-    const droneGain = new Tone.Gain(0.2).toDestination();
+    const droneGain = new Tone.Gain(0.1).toDestination();
     const dronePool = createVoicePool({
       size: 4,
       destination: droneGain,
@@ -88,12 +82,37 @@ export function useSequencer({
     kickPoolRef.current = kickPool;
 
     return () => {
-      pool.dispose(); gain.dispose();
       dronePool.dispose(); droneGain.dispose();
       kickPool.dispose(); kickGain.dispose();
       master.dispose();
+      masterRef.current = null;
     };
   }, []);
+
+  // The melody pool is rebuilt whenever the instrument changes: a preset picks
+  // the synth class as well as its options, and neither is settable in place.
+  // This effect runs after the one above on mount, so `master` is there.
+  useEffect(() => {
+    const { Voice, synth, gain, effects } = INSTRUMENTS[instrumentId] ?? INSTRUMENTS[DEFAULT_INSTRUMENT];
+
+    // pool → the preset's effects → gain → master, wired in series. The gain
+    // trims last so a preset's distortion still sees a full-scale signal.
+    const chain = [...effects(), new Tone.Gain(gain)];
+    for (let i = 0; i < chain.length - 1; i++) chain[i].connect(chain[i + 1]);
+    chain[chain.length - 1].connect(masterRef.current);
+
+    const pool = createVoicePool({ destination: chain[0], Voice, synth });
+    poolRef.current = pool;
+
+    return () => {
+      // Switching mid-pass leaves attacks already scheduled on these voices;
+      // releaseAll cancels them, so nothing is left pointing at a disposed node.
+      pool.releaseAll();
+      pool.dispose();
+      poolRef.current = null;
+      for (const node of chain) node.dispose();
+    };
+  }, [instrumentId]);
 
   useEffect(() => { Tone.getTransport().bpm.value = bpm; }, [bpm]);
 

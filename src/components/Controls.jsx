@@ -1,3 +1,4 @@
+import { INSTRUMENTS } from '../audio/instruments';
 import { SCALES } from '../music/scales';
 
 export default function Controls({
@@ -7,6 +8,7 @@ export default function Controls({
   onGenerate, onClear,
   slideChance, onSlideChanceChange,
   scaleId, onScaleChange,
+  instrumentId, onInstrumentChange,
   bpm, onBpmChange,
 }) {
   return (
@@ -46,6 +48,15 @@ export default function Controls({
         Scale
         <select value={scaleId} onChange={(e) => onScaleChange(e.target.value)}>
           {Object.entries(SCALES).map(([id, { label }]) => (
+            <option key={id} value={id}>{label}</option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        Instrument
+        <select value={instrumentId} onChange={(e) => onInstrumentChange(e.target.value)}>
+          {Object.entries(INSTRUMENTS).map(([id, { label }]) => (
             <option key={id} value={id}>{label}</option>
           ))}
         </select>

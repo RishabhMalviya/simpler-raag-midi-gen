@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import Controls from './components/Controls';
 import PianoRoll from './components/PianoRoll';
 import { useSequencer } from './audio/useSequencer';
+import { DEFAULT_INSTRUMENT } from './audio/instruments';
 import { BEATS, STEP, pitchName } from './music/constants';
 import { canSlide, defaultSlide, droneSequence, generateSequence, kickSequence, makeNote } from './music/generate';
 import { DEFAULT_SCALE } from './music/scales';
@@ -13,6 +14,7 @@ export default function App() {
   const [loopEnabled, setLoopEnabled] = useState(true);
   const [autoRegenerate, setAutoRegenerate] = useState(false);
   const [slideChance, setSlideChance] = useState(0.35);
+  const [instrumentId, setInstrumentId] = useState(DEFAULT_INSTRUMENT);
 
   // Fixed accompaniment, not part of the editable sequence: the low Sa and the
   // kick keep sounding through Generate, Clear and hand edits alike.
@@ -26,7 +28,7 @@ export default function App() {
   );
 
   const { isPlaying, start, stop, toggle, getPositionBeats } = useSequencer({
-    sequence, drone, kick, bpm, loopEnabled, autoRegenerate,
+    sequence, drone, kick, bpm, loopEnabled, autoRegenerate, instrumentId,
     generate,
     onRegenerate: setSequence,
   });
@@ -79,6 +81,8 @@ export default function App() {
         onClear={() => setSequence([])}
         scaleId={scaleId}
         onScaleChange={setScaleId}
+        instrumentId={instrumentId}
+        onInstrumentChange={setInstrumentId}
         bpm={bpm}
         onBpmChange={setBpm}
       />
