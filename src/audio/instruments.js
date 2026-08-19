@@ -20,7 +20,7 @@ export const INSTRUMENTS = {
     // sounding like an organ; the modulation envelope decays far faster than
     // the carrier, so the bright spike lives only in the attack, as a plectrum
     // stroke does. Low sustain lets each note ring down instead of holding.
-    gain: 0.2,
+    gain: 0.3,
     synth: {
       harmonicity: 3.01,
       modulationIndex: 13,
@@ -123,7 +123,7 @@ export const DEFAULT_INSTRUMENT = 'sitar';
 export const TANPURA = {
   Voice: Tone.FMSynth,
   size: 10,               // four strings ringing over each other, several cycles deep
-  gain: 0.2,
+  gain: 0.27,
   synth: {
     harmonicity: 3.01,
     modulationIndex: 9,
